@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Steal a Brainrot De Arco+</title>
+<style>
+body{
+    background:#020617;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+}
+.container{
+    display:flex;
+    justify-content:space-around;
+}
+.box{width:45%;}
+.card{
+    background:#1e293b;
+    margin:5px;
+    padding:10px;
+    border-radius:10px;
+    border:2px solid;
+}
+.common{border-color:gray;}
+.rare{border-color:blue;}
+.epic{border-color:purple;}
+.legendary{border-color:gold;}
+.mythic{border-color:red;}
+button,select{
+    margin:5px;
+    padding:5px;
+}
+.admin{
+    background:red;
+    color:white;
+}
+#log{
+    height:140px;
+    overflow:auto;
+    border:1px solid white;
+}
+</style>
+</head>
+<body>
+
+<h1>🧠 Steal a Brainrot CHAOS+</h1>
+<h2 id="money"></h2>
+<h2 id="rebirths"></h2>
+<h2 id="shieldStatus"></h2>
+
+<h3>🛒 Tienda</h3>
+<select id="shop"></select>
+<button onclick="comprar()">Comprar</button>
+
+<button onclick="activarBloqueo()">🔒 Bloquear Base</button>
+<button onclick="renacer()">🔁 Renacer</button>
+
+<h3>🛠️ Admin</h3>
+<select id="adminAction">
+<option value="spawn">Spawn Brainrot</option>
+<option value="addbot">Crear Bot</option>
+<option value="removebot">Eliminar Bot</option>
+<option value="clearbots">Eliminar TODOS</option>
+</select>
+
+<select id="adminBrainrot"></select>
+<button class="admin" onclick="adminRun()">Ejecutar</button>
+
+<div class="container">
+<div class="box">
+<h3>🏠 Tú</h3>
+<div id="player"></div>
+</div>
+
+<div class="box">
+<h3>🤖 Bots</h3>
+<div id="bots"></div>
+</div>
+</div>
+
+<div id="log"></div>
+
+<script>
+let money = 200;
+let rebirths = 0;
+let multiplier = 1;
+let shield = false;
+let shieldCooldown = false;
+
+const brainrots = [
+{name:"Noobini",gen:2,rarity:"common",price:50},
+{name:"Doggo",gen:3,rarity:"common",price:60},
+{name:"MiniBrain",gen:5,rarity:"rare",price:90},
+{name:"ShadowCat",gen:10,rarity:"epic",price:160},
+{name:"DragonRot",gen:30,rarity:"legendary",price:400},
+{name:"GodRot",gen:50,rarity:"mythic",price:600}
+];
+
+let player = [];
+let bots = [];
+
+function save(){
+    localStorage.setItem("brainrotSave", JSON.stringify({
+        money, rebirths, multiplier, player, bots
+    }));
+}
+
+function load(){
+    let saveData = localStorage.getItem("brainrotSave");
+    if(saveData){
+        let data = JSON.parse(saveData);
+        money = data.money;
+        rebirths = data.rebirths;
+        multiplier = data.multiplier;
+        player = data.player;
+        bots = data.bots;
+    }
+}
+
+function log(t){
+    let l=document.getElementById("log");
+    l.innerHTML += t+"<br>";
+    l.scrollTop=l.scrollHeight;
+}
+
+brainrots.forEach((b,i)=>{
+    let o1=document.createElement("option");
+    o1.value=i;
+    o1.textContent=b.name+" - "+b.price;
+    shop.appendChild(o1);
+
+    let o2=document.createElement("option");
+    o2.value=i;
+    o2.textContent=b.name+" ("+b.rarity+");";
+    adminBrainrot.appendChild(o2);
+});
+
+function comprar(){
+    let b=brainrots[shop.value];
+    if(money<b.price){
+        log("💀 No tienes dinero");
+        return;
+    }
+    money-=b.price;
+    player.push(b);
+    save();
+}
+
+function adminRun(){
+    let act=adminAction.value;
+    let b=brainrots[adminBrainrot.value];
+
+    if(act==="spawn"){ 
+        player.push(b);
+    }
+
+    if(act==="addbot"){
+        bots.push({money:200,units:[]});
+    }
+
+    if(act==="removebot"){
+        bots.pop();
+    }
+
+    if(act==="clearbots"){
+        bots=[];
+    }
+
+    save();
+}
+
+function activarBloqueo(){
+    if(shieldCooldown){
+        log("⏳ El bloqueo está en cooldown");
+        return;
+    }
+
+    shield = true;
+    shieldCooldown = true;
+    log("🔒 Base bloqueada por 10 segundos");
+
+    setTimeout(()=>{
+        shield=false;
+        log("🔓 Bloqueo terminado");
+    },10000);
+
+    setTimeout(()=>{
+        shieldCooldown=false;
+    },20000);
+}
+
+function renacer(){
+    if(money < 5000){
+        log("💀 Necesitas 5000 para renacer");
+        return;
+    }
+
+    rebirths++;
+    multiplier += 0.5;
+    money = 200;
+    player = [];
+    log("🔁 Renaciste! Multiplicador x"+multiplier);
+    save();
+}
+
+function robarBot(botIndex, unitIndex){
+    let target = bots[botIndex].units[unitIndex];
+
+    if(Math.random()>0.4){
+        player.push(target);
+        bots[botIndex].units.splice(unitIndex,1);
+        log("🕵️ Robaste "+target.name);
+        save();
+    }
+}
+
+function botLoop(){
+    bots.forEach((bot,i)=>{
+
+        let b = brainrots[Math.floor(Math.random()*brainrots.length)];
+
+        if(bot.money >= b.price){
+            bot.money -= b.price;
+            bot.units.push(b);
+        }
+
+        if(Math.random()>0.6 && player.length>0 && !shield){
+            let idx=Math.floor(Math.random()*player.length);
+            let t=player[idx];
+            bot.units.push(t);
+            player.splice(idx,1);
+            log("🚨 Bot "+i+" robó "+t.name);
+        }
+
+        if(Math.random()>0.7 && bots.length>1){
+            let targetBot = bots[Math.floor(Math.random()*bots.length)];
+
+            if(targetBot.units.length>0 && targetBot!==bot){
+                let idx=Math.floor(Math.random()*targetBot.units.length);
+                let t=targetBot.units[idx];
+                bot.units.push(t);
+                targetBot.units.splice(idx,1);
+                log("⚔️ Bot "+i+" robó a otro bot");
+            }
+        }
+    });
+
+    save();
+}
+
+function render(){
+    document.getElementById("money").innerText =
+        "💰 Dinero: "+Math.floor(money);
+
+    document.getElementById("rebirths").innerText =
+        "🔁 Renacimientos: "+rebirths;
+
+    document.getElementById("shieldStatus").innerText =
+        shield ? "🔒 Base protegida" : "🔓 Base vulnerable";
+
+    let p=document.getElementById("player");
+    p.innerHTML="";
+
+    player.forEach(b=>{
+        p.innerHTML += `
+        <div class="card ${b.rarity}">
+            ${b.name}<br>
+            💵 +${b.gen}/s
+        </div>`;
+    });
+
+    let bdiv=document.getElementById("bots");
+    bdiv.innerHTML="";
+
+    bots.forEach((bot,i)=>{
+        bdiv.innerHTML += `
+        <div class="card">
+            🤖 Bot ${i} ($${Math.floor(bot.money)})<br>
+            ${bot.units.map((u,ui)=>`
+            <div class="card ${u.rarity}">
+                ${u.name}<br>
+                💵 +${u.gen}/s
+                <button onclick="robarBot(${i},${ui})">Robar</button>
+            </div>`).join("")}
+        </div>`;
+    });
+}
+
+setInterval(()=>{
+    let total = player.reduce((a,b)=>a+b.gen,0);
+    money += total * multiplier;
+
+    bots.forEach(bot=>{
+        bot.money += bot.units.reduce((a,b)=>a+b.gen,0);
+    });
+
+    render();
+    save();
+},1000);
+
+setInterval(botLoop,3000);
+
+load();
+render();
+</script>
+
+</body>
+</html>
